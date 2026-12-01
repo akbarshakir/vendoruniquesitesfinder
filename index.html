@@ -149,6 +149,7 @@
           <div id="settingsResult" class="result-banner hidden"></div>
         </article>
         <article class="panel setup-panel"><h2>Required setup</h2><ol><li>Run the supplied SQL in your existing Supabase project's SQL Editor.</li><li>Deploy the <code>unique-sites-finder</code> Edge Function.</li><li>Add <code>GOOGLE_SHEETS_API_KEY</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> as Edge Function secrets.</li><li>Create your administrator user in Supabase Authentication, then sign in here.</li></ol></article>
+        <article class="panel setup-panel reset-panel"><div class="panel-heading"><div><h2>Database reset</h2><p>Remove saved Site Finder data and start with an empty workspace.</p></div><span class="heading-icon"><i data-lucide="database-zap"></i></span></div><p class="reset-description">This will permanently delete all master websites, vendor records, vendor website snapshots, and scan history. Your administrator login, Supabase connection, and saved master sheet URL will remain unchanged.</p><button class="button button-danger" id="resetDatabaseBtn" type="button"><i data-lucide="trash-2"></i> Reset Site Finder database</button><div id="resetDatabaseResult" class="result-banner hidden"></div></article>
       </section>
       <footer class="footer"><span>© <span id="year"></span> LINKIFY</span><span>Quality Links <b>·</b> Real Results</span></footer>
     </main>
