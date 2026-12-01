@@ -98,8 +98,35 @@
           <div id="vendorResult" class="result-banner hidden"></div>
         </article>
         <div id="scanResults" class="hidden">
-          <div class="results-heading"><div><div class="eyebrow">COMPARISON RESULTS</div><h2>Unique websites found</h2><p id="resultSummary">Review the domains before adding them to your master database.</p></div><button class="button button-outline" id="exportBtn"><i data-lucide="file-spreadsheet"></i> Export Excel</button></div>
+          <div class="results-heading"><div><div class="eyebrow">COMPARISON RESULTS</div><h2>Unique websites found</h2><p id="resultSummary">Review the domains before adding them to your master database.</p></div><div class="results-heading-actions"><button class="button button-primary" id="convertAllBtn"><i data-lucide="wand-sparkles"></i> Convert All to Linkify Prices</button><button class="button button-outline" id="exportBtn"><i data-lucide="file-spreadsheet"></i> Export Excel</button></div></div>
           <div class="result-stats"><div><small>Unique</small><strong id="resultUnique">0</strong></div><div><small>Already in master</small><strong id="resultExisting">0</strong></div><div><small>Tabs scanned</small><strong id="resultTabs">0</strong></div><div><small>Rows read</small><strong id="resultRows">0</strong></div></div>
+          <section class="panel converter-panel hidden" id="converterPanel">
+            <div class="converter-heading"><div><div class="eyebrow">LINKIFY PRICE CONVERTER</div><h2>Converted vendor prices</h2><p>All unique websites from this vendor scan are processed automatically.</p></div><button class="button button-ghost button-small" id="closeConverterBtn" type="button">Close</button></div>
+            <div class="converter-stats">
+              <div><small>Total rows</small><strong id="convTotal">0</strong></div>
+              <div><small>Converted</small><strong id="convValid">0</strong></div>
+              <div><small>Duplicates</small><strong id="convDuplicates">0</strong></div>
+              <div><small>Invalid rows</small><strong id="convInvalid">0</strong></div>
+            </div>
+            <details class="converter-settings" open>
+              <summary>Column mapping and pricing rules</summary>
+              <p class="muted-sub">Columns are auto-detected. Change any dropdown if the vendor uses different headers.</p>
+              <div class="converter-mapping" id="converterMapping"></div>
+              <div class="pricing-grid">
+                <label>PKR threshold 1<input id="pkrThresh1" type="number" value="4000"></label><label>Add PKR 1<input id="pkrAdd1" type="number" value="500"></label>
+                <label>PKR threshold 2<input id="pkrThresh2" type="number" value="2000"></label><label>Add PKR 2<input id="pkrAdd2" type="number" value="300"></label>
+                <label>PKR threshold 3<input id="pkrThresh3" type="number" value="1000"></label><label>Add PKR 3<input id="pkrAdd3" type="number" value="300"></label>
+                <label>USD divisor<input id="usdDivisor" type="number" value="230" min="1"></label><label>USD prefix<input id="currencyPrefix" type="text" value="$"></label>
+                <label>USD threshold 1<input id="usdThresh1" type="number" value="5000"></label><label>Add USD 1<input id="usdAdd1" type="number" value="5"></label>
+                <label>USD threshold 2<input id="usdThresh2" type="number" value="1500"></label><label>Add USD 2<input id="usdAdd2" type="number" value="3"></label>
+                <label>USD threshold 3<input id="usdThresh3" type="number" value="1000"></label><label>Add USD 3<input id="usdAdd3" type="number" value="2"></label>
+              </div>
+              <div class="converter-actions"><button class="button button-primary" id="rebuildConversionBtn" type="button"><i data-lucide="refresh-cw"></i> Apply Mapping and Recalculate</button><button class="button button-outline" id="resetPricingBtn" type="button">Restore Default Pricing</button></div>
+            </details>
+            <div class="converter-preview-heading"><h3>Excel preview</h3><button class="button button-primary" id="exportConvertedBtn" type="button"><i data-lucide="download"></i> Export Linkify Excel</button></div>
+            <div class="table-scroll"><table><thead id="convertedHead"></thead><tbody id="convertedBody"></tbody></table></div>
+            <div class="table-footer" id="convertedFooter">Previewing first 10 converted rows.</div>
+          </section>
           <article class="panel table-panel"><div class="table-toolbar"><div class="search-wrap"><i data-lucide="search"></i><input id="resultSearch" type="search" placeholder="Search domains..."></div><div class="table-actions"><span id="selectedCount">0 selected</span><button class="button button-primary button-small" id="approveBtn" disabled><i data-lucide="plus"></i> Add selected to Master</button></div></div><div class="table-scroll"><table><thead><tr><th><input type="checkbox" id="selectAll" aria-label="Select all"></th><th>Website / Domain</th><th>Source tab</th><th>DA</th><th>DR</th><th>Traffic</th><th>Price</th></tr></thead><tbody id="resultsBody"><tr><td colspan="7" class="table-empty">No results to display.</td></tr></tbody></table></div><div class="table-footer" id="tableFooter">Showing 0 websites</div></article>
         </div>
       </section>
