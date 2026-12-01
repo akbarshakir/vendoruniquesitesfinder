@@ -163,6 +163,38 @@
     $("supabaseKey").value = cfg.key;
   }
 
+  $("resetDatabaseBtn").addEventListener("click", async () => {
+    if (!currentUser) return toast("Please sign in as the administrator first.");
+    const confirmed = window.confirm("WARNING: This will permanently delete all Site Finder master websites, vendors, vendor website records, and scan history. Your login and connection settings will be kept. Continue?");
+    if (!confirmed) return;
+    const typed = window.prompt('To confirm the database reset, type RESET in capital letters:');
+    if (typed !== "RESET") return toast("Reset cancelled. Confirmation text did not match.");
+
+    const button = $("resetDatabaseBtn");
+    const resultBox = $("resetDatabaseResult");
+    setBusy(button, true, "Resetting database...");
+    resultBox.className = "result-banner hidden";
+    try {
+      const result = await invoke("reset_database", { confirmation: "RESET" });
+      currentVendorId = null;
+      currentResults = [];
+      converterRows = [];
+      convertedRows = [];
+      resultBox.className = "result-banner";
+      resultBox.textContent = "Database reset completed. Your login and saved connection settings are unchanged.";
+      toast("Site Finder database reset successfully.");
+      await loadDashboard();
+      await loadVendors();
+      await loadHistory();
+    } catch (err) {
+      resultBox.className = "result-banner error";
+      resultBox.textContent = err.message || "Database reset failed.";
+      toast(err.message || "Database reset failed.");
+    } finally {
+      setBusy(button, false);
+    }
+  });
+
   $("settingsForm").addEventListener("submit", async e => {
     e.preventDefault();
     const url = $("supabaseUrl").value.trim();
