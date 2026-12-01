@@ -380,6 +380,151 @@
     toast(`${currentResults.length.toLocaleString()} unique websites exported to Excel.`);
   });
 
+
+  // Linkify Vendor Price Converter, integrated with the saved vendor scan.
+  const CONVERTER_FIELDS = {
+    "Websites":["websites","website","domain","url","site","link","blog"],
+    "Price (PKR)":["gp pkr","gp price","price pkr","guest post price","cost pkr","pkr","price","cost","rates"],
+    "Status":["status","type","package","category"],
+    "DA":["da","domain authority","moz da","pa/da"],
+    "DR":["dr","domain rating","ahrefs dr","ur/dr"],
+    "Traffic":["traffic","organic traffic","monthly traffic","ahrefs traffic"],
+    "TAT":["tat","turnaround time","time","delivery","duration"],
+    "Links":["links","link type","do follow","dofollow","follow"]
+  };
+  const CONVERTER_OUTPUT=["Websites","Status","DA","DR","Traffic","Price","Price Dollar","TAT","Links"];
+  let converterRows=[];
+  let convertedRows=[];
+  let converterMapping={};
+
+  const normalizeHeader=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  function sourceValue(row, field) {
+    const source=row.source_data||{};
+    const selected=converterMapping[field];
+    if(selected && Object.prototype.hasOwnProperty.call(source,selected)) return source[selected];
+    return "";
+  }
+  function autoPick(headers, aliases) {
+    const normalized=headers.map(h=>({name:h,n:normalizeHeader(h)}));
+    for(const alias of aliases) {
+      const found=normalized.find(x=>x.n===normalizeHeader(alias));
+      if(found)return found.name;
+    }
+    return "";
+  }
+  function buildConverterMapping() {
+    const headers=[...new Set(converterRows.flatMap(r=>Object.keys(r.source_data||{})))];
+    const host=$("converterMapping");
+    host.innerHTML="";
+    Object.entries(CONVERTER_FIELDS).forEach(([field,aliases])=>{
+      const label=document.createElement("label");
+      label.textContent=field;
+      const select=document.createElement("select");
+      select.dataset.field=field;
+      const empty=document.createElement("option");empty.value="";empty.textContent="Not mapped";select.appendChild(empty);
+      headers.forEach(header=>{const opt=document.createElement("option");opt.value=header;opt.textContent=header;select.appendChild(opt);});
+      select.value=autoPick(headers,aliases);
+      converterMapping[field]=select.value;
+      select.addEventListener("change",()=>{converterMapping[field]=select.value;});
+      label.appendChild(select);host.appendChild(label);
+    });
+  }
+  function cleanConverterDomain(value) {
+    if(!value)return "";
+    let text=String(value).trim().toLowerCase().replace(/\badvance\b/g,"").trim();
+    text=text.replace(/^https?:\/\//,"").replace(/^www\./,"");
+    return text.split("/")[0].replace(/[.,;:]+$/,"");
+  }
+  function priceNumber(value) {
+    const match=String(value??"").replace(/,/g,"").match(/\d+(?:\.\d+)?/);
+    return match?Number.parseFloat(match[0]):NaN;
+  }
+  function calculateConvertedRows() {
+    if(!converterMapping["Websites"] || !converterMapping["Price (PKR)"]) {
+      toast("Map both Websites and Price (PKR) before converting.");return;
+    }
+    const p=(id)=>Number($(id).value);
+    const divisor=p("usdDivisor");
+    if(!Number.isFinite(divisor)||divisor<=0){toast("USD divisor must be greater than zero.");return;}
+    const seen=new Set();
+    const stats={total:converterRows.length,valid:0,duplicates:0,invalid:0};
+    convertedRows=[];
+    converterRows.forEach(row=>{
+      const domain=cleanConverterDomain(sourceValue(row,"Websites"));
+      const price=priceNumber(sourceValue(row,"Price (PKR)"));
+      if(!domain||!Number.isFinite(price)||price<=0){stats.invalid++;return;}
+      if(seen.has(domain)){stats.duplicates++;return;}
+      seen.add(domain);stats.valid++;
+      let adjusted=price;
+      if(price>=p("pkrThresh1"))adjusted+=p("pkrAdd1");
+      else if(price>=p("pkrThresh2"))adjusted+=p("pkrAdd2");
+      else if(price>=p("pkrThresh3"))adjusted+=p("pkrAdd3");
+      const baseUsd=Math.ceil(adjusted/divisor);
+      let usdAdd=0;
+      if(adjusted>p("usdThresh1"))usdAdd=p("usdAdd1");
+      else if(adjusted>p("usdThresh2"))usdAdd=p("usdAdd2");
+      else if(adjusted>=p("usdThresh3"))usdAdd=p("usdAdd3");
+      const out={
+        "Websites":domain,
+        "Status":sourceValue(row,"Status"),
+        "DA":sourceValue(row,"DA"),
+        "DR":sourceValue(row,"DR"),
+        "Traffic":sourceValue(row,"Traffic"),
+        "Price":adjusted,
+        "Price Dollar":`${$("currencyPrefix").value}${baseUsd+usdAdd}`,
+        "TAT":sourceValue(row,"TAT"),
+        "Links":sourceValue(row,"Links")
+      };
+      convertedRows.push(out);
+    });
+    $("convTotal").textContent=stats.total.toLocaleString();
+    $("convValid").textContent=stats.valid.toLocaleString();
+    $("convDuplicates").textContent=stats.duplicates.toLocaleString();
+    $("convInvalid").textContent=stats.invalid.toLocaleString();
+    renderConvertedPreview();
+  }
+  function renderConvertedPreview() {
+    $("convertedHead").innerHTML=`<tr>${CONVERTER_OUTPUT.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>`;
+    $("convertedBody").innerHTML=convertedRows.slice(0,10).map(row=>`<tr>${CONVERTER_OUTPUT.map(col=>`<td>${esc(row[col]??"")}</td>`).join("")}</tr>`).join("");
+    $("convertedFooter").textContent=`Previewing ${Math.min(10,convertedRows.length).toLocaleString()} of ${convertedRows.length.toLocaleString()} converted websites.`;
+    $("exportConvertedBtn").disabled=!convertedRows.length;
+  }
+  async function startConvertAll() {
+    if(!currentVendorId)return toast("Scan a vendor sheet first.");
+    const btn=$("convertAllBtn");setBusy(btn,true,"Loading every unique website...");
+    try {
+      const result=await invoke("get_unique_sites_for_conversion",{vendorId:currentVendorId});
+      converterRows=result.uniqueSites||[];
+      if(!converterRows.length){toast("No unique websites are available to convert.");return;}
+      buildConverterMapping();
+      $("converterPanel").classList.remove("hidden");
+      calculateConvertedRows();
+      $("converterPanel").scrollIntoView({behavior:"smooth",block:"start"});
+      toast(`${converterRows.length.toLocaleString()} unique websites loaded for conversion.`);
+    } catch(err){toast(err.message);}
+    finally{setBusy(btn,false);}
+  }
+  $("convertAllBtn").addEventListener("click",startConvertAll);
+  $("closeConverterBtn").addEventListener("click",()=>$("converterPanel").classList.add("hidden"));
+  $("rebuildConversionBtn").addEventListener("click",calculateConvertedRows);
+  $("resetPricingBtn").addEventListener("click",()=>{
+    const defaults={pkrThresh1:4000,pkrAdd1:500,pkrThresh2:2000,pkrAdd2:300,pkrThresh3:1000,pkrAdd3:300,usdDivisor:230,usdThresh1:5000,usdAdd1:5,usdThresh2:1500,usdAdd2:3,usdThresh3:1000,usdAdd3:2,currencyPrefix:"$"};
+    Object.entries(defaults).forEach(([id,value])=>$(id).value=value);
+    calculateConvertedRows();
+  });
+  $("exportConvertedBtn").addEventListener("click",()=>{
+    if(!convertedRows.length)return toast("There are no converted rows to export.");
+    if(!window.XLSX)return toast("Excel export library did not load. Refresh and try again.");
+    const ws=XLSX.utils.json_to_sheet(convertedRows,{header:CONVERTER_OUTPUT});
+    ws["!cols"]=CONVERTER_OUTPUT.map(h=>({wch:Math.max(14,h.length+3)}));
+    ws["!autofilter"]={ref:ws["!ref"]};
+    ws["!freeze"]={xSplit:0,ySplit:1,topLeftCell:"A2",activePane:"bottomLeft",state:"frozen"};
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Linkify Format");
+    XLSX.writeFile(wb,"Linkify_Converted_Vendor.xlsx");
+    toast(`${convertedRows.length.toLocaleString()} converted websites exported.`);
+  });
+
   async function loadVendors() {
     if (!currentUser) return;
     const body = $("vendorsBody");
