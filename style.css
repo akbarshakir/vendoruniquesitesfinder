@@ -34,3 +34,6 @@
 .converter-panel table{min-width:850px}
 @media(max-width:800px){.converter-mapping,.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.converter-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.results-heading-actions{width:100%}.results-heading-actions button{width:100%}.converter-panel{padding:14px}.converter-mapping,.pricing-grid{grid-template-columns:1fr}}
+
+/* Database reset controls */
+.reset-panel{border-color:#f0d8d6}.reset-description{max-width:760px;color:#8b6b6a;font-size:11px;line-height:1.7;margin:0 0 16px}.button-danger{background:#b8423d;color:#fff;box-shadow:0 4px 10px #b8423d20}.button-danger:hover{background:#a53632;transform:translateY(-1px)}.button-danger:disabled{opacity:.55;cursor:wait;transform:none}
