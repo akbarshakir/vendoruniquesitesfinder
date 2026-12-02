@@ -87,21 +87,26 @@
       </section>
 
       <section class="page" id="view-vendor">
-        <div class="page-heading"><div><div class="eyebrow">VENDOR DISCOVERY</div><h1>Scan a vendor sheet</h1><p>We will inspect every tab and find website columns automatically.</p></div></div>
+        <div class="page-heading"><div><div class="eyebrow">VENDOR DISCOVERY</div><h1>Scan a vendor sheet</h1><p>Connect your vendor sheet, then process its tabs one by one.</p></div></div>
         <article class="panel form-panel">
           <div class="panel-heading"><div><h2>Vendor details</h2><p>No need to download or copy the vendor spreadsheet.</p></div><span class="heading-icon"><i data-lucide="scan-search"></i></span></div>
           <form id="vendorForm">
             <div class="field-row"><div class="field"><label for="vendorName">Vendor name</label><input id="vendorName" type="text" placeholder="e.g. ABC Websites" required></div><div class="field"><label for="vendorUrl">Vendor Google Sheet URL</label><div class="input-clear-wrap"><input id="vendorUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." required><button class="input-clear" id="clearVendorUrl" type="button" aria-label="Clear vendor Google Sheet URL" title="Clear URL" hidden>×</button></div></div></div>
-            <div class="helper"><i data-lucide="info"></i> All tabs are checked. Tabs without a recognizable website header are skipped and reported.</div>
-            <button class="button button-primary" id="vendorSubmit" type="submit"><i data-lucide="scan"></i> Scan and compare</button>
+            <div class="helper"><i data-lucide="info"></i> Connect the sheet first. Then select and scan one tab at a time. Sync your Master Sheet after processing each tab.</div>
+            <button class="button button-primary" id="vendorSubmit" type="submit"><i data-lucide="layers"></i> Load vendor tabs</button>
           </form>
           <div id="vendorResult" class="result-banner hidden"></div>
+        </article>
+        <article class="panel tab-picker-panel hidden" id="vendorTabsPanel">
+          <div class="panel-heading"><div><h2>Select a vendor tab</h2><p>Only the selected tab will be compared with the latest Master database.</p></div><span class="heading-icon"><i data-lucide="folder-open"></i></span></div>
+          <div id="vendorTabsList" class="vendor-tabs-list"></div>
+          <div class="helper"><i data-lucide="refresh-cw"></i> After exporting and adding a tab's unique sites to your Master Sheet, sync the Master Sheet before scanning the next tab.</div>
         </article>
         <div id="scanResults" class="hidden">
           <div class="results-heading"><div><div class="eyebrow">COMPARISON RESULTS</div><h2>Unique websites found</h2><p id="resultSummary">Review the domains before adding them to your master database.</p></div><div class="results-heading-actions"><button class="button button-primary" id="convertAllBtn"><i data-lucide="wand-sparkles"></i> Convert All to Linkify Prices</button><button class="button button-outline" id="exportBtn"><i data-lucide="file-spreadsheet"></i> Export Excel</button></div></div>
           <div class="result-stats"><div><small>Unique</small><strong id="resultUnique">0</strong></div><div><small>Already in master</small><strong id="resultExisting">0</strong></div><div><small>Tabs scanned</small><strong id="resultTabs">0</strong></div><div><small>Rows read</small><strong id="resultRows">0</strong></div></div>
           <section class="panel converter-panel hidden" id="converterPanel">
-            <div class="converter-heading"><div><div class="eyebrow">LINKIFY PRICE CONVERTER</div><h2>Converted vendor prices</h2><p>All unique websites from this vendor scan are processed automatically.</p></div><button class="button button-ghost button-small" id="closeConverterBtn" type="button">Close</button></div>
+            <div class="converter-heading"><div><div class="eyebrow">LINKIFY PRICE CONVERTER</div><h2>Converted vendor prices</h2><p>Only unique websites from the selected tab are processed.</p></div><button class="button button-ghost button-small" id="closeConverterBtn" type="button">Close</button></div>
             <div class="converter-stats">
               <div><small>Total rows</small><strong id="convTotal">0</strong></div>
               <div><small>Converted</small><strong id="convValid">0</strong></div>
