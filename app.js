@@ -11,6 +11,8 @@
   let currentUser = null;
   let currentVendorId = null;
   let currentResults = [];
+  let currentVendorTabs = [];
+  let selectedTabTitle = "";
   let toastTimer = null;
 
   const saved = () => ({
@@ -295,32 +297,79 @@
 
   $("vendorForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const btn = $("vendorSubmit");
-    setBusy(btn,true,"Scanning every tab...");
+    await loadVendorTabs($("vendorSubmit"));
+  });
+
+  async function loadVendorTabs(button) {
+    const btn = button || $("vendorSubmit");
+    const vendorName = $("vendorName").value.trim();
+    const spreadsheetUrl = $("vendorUrl").value.trim();
+    if (!vendorName || !spreadsheetUrl) return toast("Enter vendor name and Google Sheet URL.");
+    setBusy(btn, true, "Loading tabs...");
     $("vendorResult").className = "result-banner hidden";
     $("scanResults").classList.add("hidden");
+    $("vendorTabsPanel").classList.add("hidden");
     try {
-      const result = await invoke("scan_vendor",{
-        vendorName:$("vendorName").value.trim(),
-        spreadsheetUrl:$("vendorUrl").value.trim()
-      });
+      const result = await invoke("get_vendor_tabs", { vendorName, spreadsheetUrl });
       currentVendorId = result.vendorId;
-      currentResults = result.uniqueSites || [];
+      currentVendorTabs = result.tabs || [];
+      if (!currentVendorTabs.length) throw new Error("No tabs were found in this vendor sheet.");
+      $("vendorTabsList").innerHTML = currentVendorTabs.map((tab, index) => `
+        <button class="vendor-tab-button" type="button" data-tab-title="${esc(tab.title)}" data-sheet-id="${esc(tab.sheetId)}">
+          <span class="vendor-tab-number">${index + 1}</span>
+          <span class="vendor-tab-copy"><strong>${esc(tab.title)}</strong><small>${tab.hasWebsiteHeader ? "Website column detected" : "Website column will be checked during scan"}</small></span>
+          <span class="vendor-tab-action">Scan tab <i data-lucide="arrow-right"></i></span>
+        </button>`).join("");
+      $("vendorTabsPanel").classList.remove("hidden");
       $("vendorResult").className = "result-banner";
-      const skipped = result.skippedTabs?.length ? ` Skipped tabs: ${result.skippedTabs.join(", ")}.` : "";
-      $("vendorResult").textContent = `Scan completed. ${result.tabsScanned} tabs scanned, ${Number(result.domainsFound||0).toLocaleString()} valid domains found.${skipped}`;
+      $("vendorResult").textContent = `${currentVendorTabs.length} tabs detected. Select one tab to compare with your latest Master database.`;
+      $("vendorTabsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+      icons();
+    } catch (err) {
+      $("vendorResult").className = "result-banner error";
+      $("vendorResult").textContent = err.message;
+    } finally { setBusy(btn, false); }
+  }
+
+  async function scanSelectedTab(tabTitle, sheetId, button) {
+    if (!currentVendorId) return toast("Load vendor tabs first.");
+    const btn = button;
+    selectedTabTitle = tabTitle;
+    setBusy(btn, true, "Matching tab...");
+    $("vendorResult").className = "result-banner hidden";
+    $("scanResults").classList.add("hidden");
+    $("converterPanel").classList.add("hidden");
+    try {
+      const result = await invoke("scan_vendor_tab", {
+        vendorId: currentVendorId,
+        vendorName: $("vendorName").value.trim(),
+        spreadsheetUrl: $("vendorUrl").value.trim(),
+        tabTitle,
+        sheetId
+      });
+      currentResults = result.uniqueSites || [];
+      converterRows = [];
+      convertedRows = [];
+      $("vendorResult").className = "result-banner";
+      $("vendorResult").textContent = `Tab "${tabTitle}" scanned. ${Number(result.rowsRead||0).toLocaleString()} rows checked, ${Number(result.domainsFound||0).toLocaleString()} valid domains, ${Number(result.uniqueCount||0).toLocaleString()} unique websites.`;
       $("resultUnique").textContent = Number(result.uniqueCount||0).toLocaleString();
       $("resultExisting").textContent = Number(result.existingCount||0).toLocaleString();
-      $("resultTabs").textContent = Number(result.tabsScanned||0).toLocaleString();
+      $("resultTabs").textContent = "1";
       $("resultRows").textContent = Number(result.rowsRead||0).toLocaleString();
-      $("resultSummary").textContent = `${Number(result.uniqueCount||0).toLocaleString()} new websites found. Select the sites you want to add to your Master database.`;
+      $("resultSummary").textContent = `${Number(result.uniqueCount||0).toLocaleString()} new websites found in "${tabTitle}". Only this tab was matched.`;
       renderResults();
       $("scanResults").classList.remove("hidden");
       await loadDashboard();
-    } catch(err) {
+      $("scanResults").scrollIntoView({behavior:"smooth",block:"start"});
+    } catch (err) {
       $("vendorResult").className = "result-banner error";
       $("vendorResult").textContent = err.message;
-    } finally { setBusy(btn,false); }
+    } finally { setBusy(btn, false); }
+  }
+
+  $("vendorTabsList").addEventListener("click", e => {
+    const button = e.target.closest(".vendor-tab-button");
+    if (button) scanSelectedTab(button.dataset.tabTitle, button.dataset.sheetId, button);
   });
 
   function renderResults() {
@@ -525,7 +574,7 @@
     if(!currentVendorId)return toast("Scan a vendor sheet first.");
     const btn=$("convertAllBtn");setBusy(btn,true,"Loading every unique website...");
     try {
-      const result=await invoke("get_unique_sites_for_conversion",{vendorId:currentVendorId});
+      const result=await invoke("get_unique_sites_for_conversion",{vendorId:currentVendorId,tabTitle:selectedTabTitle});
       converterRows=result.uniqueSites||[];
       if(!converterRows.length){toast("No unique websites are available to convert.");return;}
       buildConverterMapping();
@@ -581,25 +630,11 @@
     setBusy(button, true, "Scanning...");
     $("vendorsResult").className = "result-banner hidden";
     try {
-      const result = await invoke("scan_vendor", { vendorName, spreadsheetUrl });
-      currentVendorId = result.vendorId;
-      currentResults = result.uniqueSites || [];
       $("vendorName").value = vendorName;
       $("vendorUrl").value = spreadsheetUrl;
       updateVendorUrlClearButton();
-      $("vendorResult").className = "result-banner";
-      const skipped = result.skippedTabs?.length ? ` Skipped tabs: ${result.skippedTabs.join(", ")}.` : "";
-      $("vendorResult").textContent = `Scan completed. ${result.tabsScanned} tabs scanned, ${Number(result.domainsFound || 0).toLocaleString()} valid domains found.${skipped}`;
-      $("resultUnique").textContent = Number(result.uniqueCount || 0).toLocaleString();
-      $("resultExisting").textContent = Number(result.existingCount || 0).toLocaleString();
-      $("resultTabs").textContent = Number(result.tabsScanned || 0).toLocaleString();
-      $("resultRows").textContent = Number(result.rowsRead || 0).toLocaleString();
-      $("resultSummary").textContent = `${Number(result.uniqueCount || 0).toLocaleString()} new websites found. Select the sites you want to add to your Master database.`;
-      renderResults();
-      $("scanResults").classList.remove("hidden");
-      toast(`${vendorName}: ${Number(result.uniqueCount || 0).toLocaleString()} unique websites found.`);
       showView("vendor");
-      await loadDashboard();
+      await loadVendorTabs(button);
       await loadVendors();
     } catch (err) {
       $("vendorsResult").className = "result-banner error";
